@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Avance Académico UMSA | Informática - Seguridad de la Información</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        darkbg: '#0f1422',
+                        darkcard: '#161e31',
+                        darkborder: '#25314d',
+                        umsa: {
+                            blue: '#1e3a8a',
+                            accent: '#3b82f6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { height: 7px; width: 7px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 20, 34, 0.4); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+
+        /* Highlight effects for prerequisites */
+        .card-highlight-self { transform: translateY(-2px) scale(1.02); box-shadow: 0 0 0 2px #60a5fa, 0 10px 25px -5px rgba(59,130,246,0.4); z-index: 20; }
+        .card-highlight-prereq { box-shadow: 0 0 0 2px #f59e0b !important; transform: scale(1.01); z-index: 15; }
+        .card-highlight-dep { box-shadow: 0 0 0 2px #10b981 !important; transform: scale(1.01); z-index: 15; }
+        .card-dimmed { opacity: 0.3; filter: grayscale(40%); }
+
+        /* Smooth transitions */
+        .course-card { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .nav-item.active {
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.28) 0%, rgba(59, 130, 246, 0.08) 100%);
+            color: #ffffff;
+            border-left: 3px solid #3b82f6;
+        }
+        html:not(.dark) .nav-item.active {
+            background: rgba(37, 99, 235, 0.12);
+            color: #1d4ed8;
+            border-left: 3px solid #2563eb;
+        }
+        .fade-in { animation: fadeIn 0.25s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 dark:bg-darkbg dark:text-slate-100 min-h-screen flex flex-col lg:flex-row transition-colors duration-200 overflow-x-hidden">
+
+    <!-- Mobile Header -->
+    <div class="lg:hidden flex items-center justify-between px-4 py-3 bg-white dark:bg-darkcard border-b border-slate-200 dark:border-darkborder sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white font-bold text-sm shadow">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-sm leading-tight">UMSA Informática</h1>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Seguridad de la Información</p>
+            </div>
+        </div>
+        <button id="mobileMenuBtn" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i class="fa-solid fa-bars text-xl"></i>
+        </button>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-60 bg-white dark:bg-[#151c2e] border-r border-slate-200 dark:border-darkborder flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-300 shrink-0">
+        <div>
+            <!-- Logo Brand -->
+            <div class="p-5 flex flex-col items-center justify-center border-b border-slate-200 dark:border-darkborder/70 relative">
+                <div class="w-12 h-14 rounded-2xl bg-gradient-to-b from-blue-600 via-indigo-600 to-blue-900 flex items-center justify-center text-white shadow-lg shadow-blue-950/60 border border-blue-400/30 mb-2">
+                    <i class="fa-solid fa-shield-halved text-2xl"></i>
+                </div>
+                <div class="font-extrabold tracking-[0.18em] text-lg text-slate-900 dark:text-white leading-none">UMSA</div>
+                <button id="closeSidebarBtn" class="lg:hidden absolute right-4 top-4 text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="p-3 space-y-1">
+                <button data-tab="inicio" class="nav-item active w-full flex items-center gap-3 px-4 py-2.5 rounded-r-lg text-sm font-medium transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+                    <i class="fa-solid fa-house w-5 text-center text-blue-500"></i> Inicio
+                </button>
+
+                <button data-tab="malla" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-r-lg text-sm font-medium transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+                    <i class="fa-solid fa-table-cells w-5 text-center text-violet-500"></i> Malla Curricular
+                </button>
+
+                <button data-tab="electivas" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-r-lg text-sm font-medium transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+                    <i class="fa-solid fa-star w-5 text-center text-amber-400"></i> Electivas
+                </button>
+
+                <button data-tab="pensum-pdf" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-r-lg text-sm font-medium transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+                    <i class="fa-solid fa-file-pdf w-5 text-center text-rose-500"></i> Pensum PDF
+                </button>
+
+                <button data-tab="notas" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-r-lg text-sm font-medium transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+                    <i class="fa-solid fa-file-signature w-5 text-center text-emerald-500"></i> Notas e Historial
+                </button>
+
+                <button data-tab="estadisticas" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-r-lg text-sm font-medium transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+                    <i class="fa-solid fa-chart-pie w-5 text-center text-cyan-500"></i> Estadísticas
+                </button>
+
+                <button data-tab="simulador" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-r-lg text-sm font-medium transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+                    <i class="fa-solid fa-calculator w-5 text-center text-orange-500"></i> Simulador
+                </button>
+
+                <button data-tab="planificacion" class="nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-r-lg text-sm font-medium transition-colors text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60">
+                    <i class="fa-solid fa-calendar-check w-5 text-center text-indigo-500"></i> Planificación
+                </button>
+            </nav>
+
+        </div>
+
+        <!-- Bottom Controls -->
+        <div class="p-4 border-t border-slate-200 dark:border-darkborder space-y-3">
+            <!-- Theme Toggle -->
+            <div class="flex items-center justify-between px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/70">
+                <span class="text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                    <i id="themeIcon" class="fa-solid fa-moon text-blue-400"></i> Tema
+                </span>
+                <button id="themeToggleBtn" class="relative w-11 h-6 bg-slate-300 dark:bg-blue-600 rounded-full transition-colors p-0.5">
+                    <span id="themeKnob" class="block w-5 h-5 bg-white rounded-full shadow transform translate-x-0 dark:translate-x-5 transition-transform"></span>
+                </button>
+            </div>
+
+            <!-- Data Management Buttons -->
+            <div class="space-y-1.5">
+                <button id="exportBtn" class="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <i class="fa-solid fa-download text-emerald-500"></i> Exportar Datos (JSON)
+                </button>
+                <label class="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+                    <i class="fa-solid fa-upload text-blue-500"></i> Importar Respaldo
+                    <input id="importInput" type="file" accept=".json" class="hidden">
+                </label>
+                <button id="resetBtn" class="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors">
+                    <i class="fa-solid fa-trash-can"></i> Restablecer Datos
+                </button>
+            </div>
+
+            <!-- Auto-save Status Badge -->
+            <div class="flex items-center justify-between pt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <span>FCPN · UMSA</span>
+                <span id="saveStatus" class="flex items-center gap-1.5 font-medium text-emerald-500">
+                    <i class="fa-solid fa-circle-check"></i> Guardado
+                </span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 p-4 md:p-6 lg:p-8 space-y-6">
+
+        <!-- Top Header Banner -->
+        <header class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-700 flex items-center justify-center text-white text-2xl shadow-lg shadow-blue-900/20 shrink-0">
+                    <i class="fa-solid fa-laptop-code"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">Informática</h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 font-medium">Mención: <span class="text-blue-600 dark:text-blue-400">Seguridad de la Información</span> · Plan Oficial UMSA</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-xs font-medium shadow-sm">
+                    <div class="flex items-center gap-1.5">
+                        <i class="fa-regular fa-calendar text-blue-500"></i>
+                        <span>Ingreso: <strong id="headerStartYear">2023</strong></span>
+                    </div>
+                    <span class="text-slate-300 dark:text-slate-700">|</span>
+                    <div class="flex items-center gap-1.5">
+                        <i class="fa-regular fa-clock text-emerald-500"></i>
+                        <span id="headerElapsed">Tiempo: 3 años</span>
+                    </div>
+                </div>
+                <button id="openSettingsQuickBtn" class="p-2.5 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder hover:border-blue-500 text-slate-600 dark:text-slate-300 transition-colors shadow-sm" title="Configuración académica">
+                    <i class="fa-solid fa-sliders"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Overall Progress Bar & Status KPI Cards -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <!-- Main Progress Card -->
+            <div class="xl:col-span-5 bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5 shadow-sm flex flex-col justify-center">
+                <div class="flex items-end justify-between mb-3">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tu avance en la carrera</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1"><span id="kpiCreditsDone" class="font-bold text-slate-900 dark:text-white">0</span> / <span id="kpiCreditsTotal">49</span> materias completadas</p>
+                    </div>
+                    <div class="text-right">
+                        <span id="kpiProgressPct" class="text-3xl font-extrabold text-emerald-500">0%</span>
+                    </div>
+                </div>
+                <div class="w-full h-3.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div id="kpiProgressBar" class="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-blue-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div id="yearProgressMini" class="grid grid-cols-5 gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-[10px]"></div>
+            </div>
+
+            <!-- Status Counts -->
+            <div class="xl:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/40 rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-check-circle text-lg"></i></span>
+                        <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase">Aprobadas</span>
+                    </div>
+                    <div class="mt-3">
+                        <div id="countApproved" class="text-3xl font-extrabold text-slate-900 dark:text-white">0</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Completadas (≥51)</div>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50/70 dark:bg-blue-950/25 border border-blue-200 dark:border-blue-800/40 rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center"><i class="fa-solid fa-rotate text-lg"></i></span>
+                        <span class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 uppercase">Cursando</span>
+                    </div>
+                    <div class="mt-3">
+                        <div id="countTaking" class="text-3xl font-extrabold text-slate-900 dark:text-white">0</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Semestre actual</div>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/40 rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center"><i class="fa-solid fa-clock text-lg"></i></span>
+                        <span class="text-[11px] font-semibold text-amber-600 dark:text-amber-400 uppercase">Disponibles</span>
+                    </div>
+                    <div class="mt-3">
+                        <div id="countAvailable" class="text-3xl font-extrabold text-slate-900 dark:text-white">0</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Listas p/ inscribir</div>
+                    </div>
+                </div>
+
+                <div class="bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-800/40 rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center"><i class="fa-solid fa-lock text-lg"></i></span>
+                        <span class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 uppercase">Bloqueadas</span>
+                    </div>
+                    <div class="mt-3">
+                        <div id="countLocked" class="text-3xl font-extrabold text-slate-900 dark:text-white">0</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Faltan requisitos</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: MALLA CURRICULAR (Visible in Inicio & Malla) -->
+        <section id="section-malla" class="tab-section space-y-4">
+            <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-book-open text-indigo-500 text-xl"></i>
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Malla Curricular Interactiva</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Pasa el cursor sobre una materia para ver sus prerrequisitos y dependencias. Haz clic para editar.</p>
+                        </div>
+                    </div>
+                    <!-- Legend -->
+                    <div class="flex flex-wrap items-center gap-3 text-xs font-medium">
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Aprobada</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Cursando</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Disponible</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Bloqueada</span>
+                    </div>
+                </div>
+
+                <!-- Horizontal Scrollable Curriculum Grid -->
+                <div id="mallaContainer" class="flex gap-4 overflow-x-auto pb-4 items-start">
+                    <!-- Rendered dynamically by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: LOWER DASHBOARD GRID (Inicio shows summary widgets, tabs expand them) -->
+        <div id="lowerGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Catálogo de Electivas -->
+            <section id="section-electivas" class="tab-section lg:col-span-5 bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5 shadow-sm flex flex-col">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <i class="fa-solid fa-star text-amber-400 text-lg"></i>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900 dark:text-white">Catálogo de Electivas (<span id="electiveCounter">0/6</span>)</h2>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Requisito oficial: Sexto semestre vencido</p>
+                        </div>
+                    </div>
+                    <span id="electiveLimitBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">Máx. 6</span>
+                </div>
+                <div id="electivesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto max-h-[520px] pr-1">
+                    <!-- Rendered dynamically -->
+                </div>
+            </section>
+
+            <!-- Estadísticas Académicas -->
+            <section id="section-estadisticas" class="tab-section lg:col-span-4 bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <i class="fa-solid fa-chart-column text-blue-500 text-lg"></i>
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white">Estadísticas Académicas</h2>
+                    </div>
+
+                    <div class="flex items-center gap-4 mb-5">
+                        <div class="relative w-28 h-28 shrink-0">
+                            <canvas id="donutProgressChart"></canvas>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span id="donutPctText" class="text-lg font-extrabold text-slate-900 dark:text-white">0%</span>
+                            </div>
+                        </div>
+                        <div class="space-y-1.5 flex-1">
+                            <div class="text-xs text-slate-500 dark:text-slate-400">Promedio General</div>
+                            <div class="text-2xl font-extrabold text-slate-900 dark:text-white"><span id="statAvg">0.0</span> <span class="text-xs font-normal text-slate-400">/ 100</span></div>
+                            <div class="text-[11px] text-emerald-500 font-medium"><i class="fa-solid fa-award"></i> Nota mínima aprobación: 51</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tiempo estimado para culminar: añadido sin alterar los componentes existentes -->
+                <div class="mb-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/40 p-3">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            <i class="fa-solid fa-hourglass-half text-indigo-500 mr-1"></i>
+                            Tiempo estimado para culminar
+                        </div>
+                        <span id="statsYearsRemaining" class="text-xs font-bold text-indigo-500">-- años</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-darkcard p-2 text-center">
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400">Llevas</div>
+                            <div id="statsYearsElapsed" class="text-xs font-bold text-slate-800 dark:text-slate-100">--</div>
+                        </div>
+                        <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-darkcard p-2 text-center">
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400">Pendientes</div>
+                            <div id="statsPendingCourses" class="text-xs font-bold text-amber-500">-- mat.</div>
+                        </div>
+                        <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-darkcard p-2 text-center">
+                            <div class="text-[10px] text-slate-500 dark:text-slate-400">Egreso</div>
+                            <div id="statsGraduationDate" class="text-xs font-bold text-emerald-500">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Evolución del Promedio por Semestre</div>
+                    <div class="h-44 w-full">
+                        <canvas id="avgLineChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Simulador & Próximo Semestre -->
+            <div class="lg:col-span-3 flex flex-col gap-6">
+                <!-- Simulador Académico -->
+                <section id="section-simulador" class="tab-section bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-calculator text-indigo-500"></i>
+                            <h2 class="text-base font-bold text-slate-900 dark:text-white">Simulador</h2>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Calcula qué promedio necesitas en tus materias pendientes para lograr tu meta.</p>
+                    <div class="flex items-center gap-2 mb-3">
+                        <label class="text-xs font-medium shrink-0">Meta:</label>
+                        <input id="simTargetAvg" type="number" min="51" max="100" value="75" class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button id="simCalcBtn" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors shrink-0">Calcular</button>
+                    </div>
+                    <div id="simResultBox" class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-xs text-amber-800 dark:text-amber-200">
+                        <i class="fa-solid fa-lightbulb mr-1"></i> Ingresa tu promedio meta y presiona calcular.
+                    </div>
+                </section>
+
+                <!-- Planificación -->
+                <section id="section-planificacion" class="tab-section bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5 shadow-sm flex-1">
+                    <div class="flex items-center gap-2 mb-3">
+                        <i class="fa-solid fa-calendar-check text-emerald-500"></i>
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white">Próximo Semestre</h2>
+                    </div>
+                    <div id="nextSemesterList" class="space-y-2 mb-4 max-h-40 overflow-y-auto pr-1">
+                        <!-- Dynamic -->
+                    </div>
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                        <div>
+                            <div class="text-slate-500 dark:text-slate-400">Egreso estimado</div>
+                            <div id="estGradDate" class="text-sm font-bold text-slate-900 dark:text-white">--</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-slate-500 dark:text-slate-400">Restantes</div>
+                            <div id="estSemLeft" class="text-sm font-bold text-blue-600 dark:text-blue-400">-- sem.</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- VIEW: REGISTRO DE NOTAS E HISTORIAL (Standalone Tab) -->
+        <section id="section-notas" class="tab-section hidden bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white">Registro de Notas e Historial Académico</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Filtra y actualiza rápidamente tus calificaciones (escala 0 a 100, aprobación ≥ 51).</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input id="gradesSearch" type="text" placeholder="Buscar materia o sigla..." class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <select id="gradesFilter" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+                        <option value="all">Todas</option>
+                        <option value="aprobada">Aprobadas</option>
+                        <option value="cursando">Cursando</option>
+                        <option value="disponible">Disponibles</option>
+                        <option value="bloqueada">Bloqueadas</option>
+                    </select>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                            <th class="py-3 px-2">Sigla</th>
+                            <th class="py-3 px-2">Asignatura</th>
+                            <th class="py-3 px-2 text-center">Semestre</th>
+                            <th class="py-3 px-2 text-center">Estado</th>
+                            <th class="py-3 px-2 text-center">Nota</th>
+                            <th class="py-3 px-2 text-right">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="gradesTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                        <!-- Rendered dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        
+        <!-- VIEW: VISOR DEL PDF -->
+        <section id="section-pensum-pdf" class="tab-section hidden bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-file-pdf text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Pensum PDF Oficial</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Documento local: <code class="text-blue-400">./assets/pensum-2026.pdf</code>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Controles de zoom, nueva pestaña y descarga -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-darkborder bg-slate-100 dark:bg-slate-900/70 p-0.5">
+                        <button id="pdfZoomOut" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md hover:bg-white dark:hover:bg-slate-800 transition-colors" title="Alejar">
+                            <i class="fa-solid fa-minus"></i>
+                        </button>
+                        <span id="pdfZoomLabel" class="px-2.5 text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-200">100%</span>
+                        <button id="pdfZoomIn" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md hover:bg-white dark:hover:bg-slate-800 transition-colors" title="Acercar">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                        <button id="pdfZoomReset" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-md hover:bg-white dark:hover:bg-slate-800 transition-colors" title="Ajustar">
+                            Ajustar
+                        </button>
+                    </div>
+
+                    <a href="./assets/pensum-2026.pdf" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-blue-400"></i> Abrir en pestaña
+                    </a>
+
+                    <a href="./assets/pensum-2026.pdf" download="pensum-2026.pdf"
+                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">
+                        <i class="fa-solid fa-download"></i> Descargar
+                    </a>
+                </div>
+            </div>
+
+            <!-- Contenedor adaptable con marco oscuro -->
+            <div id="pdfViewportWrapper" class="relative w-full h-[72vh] min-h-[520px] rounded-xl border border-slate-200 dark:border-darkborder bg-[#0b101b] overflow-auto">
+                <div id="pdfScaleStage" class="w-full h-full origin-top-left transition-transform duration-150">
+                    <object id="pensumPdfObject" data="./assets/pensum-2026.pdf#view=FitH" type="application/pdf" class="w-full h-full">
+                        <iframe id="pensumPdfFrame" src="./assets/pensum-2026.pdf#view=FitH" class="w-full h-full border-0" title="Pensum PDF 2026"></iframe>
+                    </object>
+                </div>
+
+                <!-- Aviso si el archivo no existe o el navegador bloquea el visor -->
+                <div id="pdfFallbackNotice" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#0b101b]/95">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-400 text-3xl mb-3"></i>
+                    <p class="text-sm font-semibold text-white mb-1">No se pudo mostrar el PDF integrado</p>
+                    <p class="text-xs text-slate-400 max-w-md mb-4">
+                        Verifica que exista <code class="text-blue-400">./assets/pensum-2026.pdf</code> en tu repositorio o ábrelo directamente.
+                    </p>
+                    <div class="flex gap-2">
+                        <a href="./assets/pensum-2026.pdf" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold">Abrir PDF</a>
+                        <a href="./assets/pensum-2026.pdf" download="pensum-2026.pdf" class="px-3.5 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold">Descargar</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL: Edit Course -->
+    <div id="courseModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl max-w-md w-full p-6 shadow-2xl fade-in">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <span id="modalCode" class="inline-block px-2 py-0.5 text-[11px] font-bold rounded bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 mb-1">INF-111</span>
+                    <h3 id="modalTitle" class="text-lg font-bold text-slate-900 dark:text-white leading-snug">Programación I</h3>
+                    <p id="modalSemester" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">1.° Semestre · Troncal</p>
+                </div>
+                <button id="closeModalBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Prerequisites Info -->
+            <div class="mb-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+                <div>
+                    <span class="font-semibold text-slate-600 dark:text-slate-300">Prerrequisitos:</span>
+                    <span id="modalPrereqs" class="text-slate-500 dark:text-slate-400">Modalidad de admisión</span>
+                </div>
+                <div id="modalMissingBox" class="hidden text-rose-600 dark:text-rose-400 font-medium">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Faltan: <span id="modalMissingList"></span>
+                </div>
+                <div>
+                    <span class="font-semibold text-slate-600 dark:text-slate-300">Habilita a:</span>
+                    <span id="modalDeps" class="text-slate-500 dark:text-slate-400">--</span>
+                </div>
+            </div>
+
+            <!-- Edit Form -->
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Estado de la materia</label>
+                    <select id="modalStatus" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="pendiente">Pendiente / Disponible</option>
+                        <option value="cursando">Cursando actualmente</option>
+                        <option value="aprobada">Aprobada (≥ 51)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Nota (0 - 100)</label>
+                        <input id="modalGrade" type="number" min="0" max="100" placeholder="Ej. 78" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Gestión cursada</label>
+                        <input id="modalYearTaken" type="text" placeholder="Ej. 2024-I" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <button id="cancelModalBtn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
+                <button id="saveModalBtn" class="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/20">Guardar cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Settings -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl max-w-sm w-full p-6 shadow-2xl fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Configuración Académica</h3>
+                <button id="closeSettingsBtn" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-4 text-xs">
+                <div>
+                    <label class="block font-semibold mb-1">Año de ingreso a la UMSA</label>
+                    <input id="cfgStartYear" type="number" min="2010" max="2030" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Materias promedio por semestre</label>
+                    <input id="cfgPace" type="number" min="1" max="8" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Límite de electivas requeridas</label>
+                    <input id="cfgElectiveLimit" type="number" min="1" max="11" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-6">
+                <button id="saveSettingsBtn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast / Message Box -->
+    <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden px-4 py-3 rounded-xl shadow-xl border text-xs font-medium flex items-center gap-2.5 fade-in bg-slate-900 text-white border-slate-700">
+        <i id="toastIcon" class="fa-solid fa-circle-info text-blue-400"></i>
+        <span id="toastMsg">Mensaje</span>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirmModal" class="fixed inset-0 z-[70] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl max-w-xs w-full p-5 shadow-2xl">
+            <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-2">Confirmar acción</h4>
+            <p id="confirmText" class="text-xs text-slate-500 dark:text-slate-400 mb-5">¿Estás seguro?</p>
+            <div class="flex justify-end gap-2">
+                <button id="confirmCancelBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancelar</button>
+                <button id="confirmOkBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Sí, continuar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. OFFICIAL CURRICULUM DATA (UMSA Informática - Seguridad)
+        // ============================================================
+        const OFFICIAL_COURSES = [
+            // Semestre 1
+            { code: 'INF-111', name: 'Programación I', sem: 1, year: 1, prereqs: [], reqSem: 0 },
+            { code: 'INF-112', name: 'Fundamentos digitales', sem: 1, year: 1, prereqs: [], reqSem: 0 },
+            { code: 'INF-113', name: 'Programación web I', sem: 1, year: 1, prereqs: [], reqSem: 0 },
+            { code: 'INF-114', name: 'Álgebra', sem: 1, year: 1, prereqs: [], reqSem: 0 },
+            { code: 'INF-115', name: 'Cálculo I', sem: 1, year: 1, prereqs: [], reqSem: 0 },
+            { code: 'INF-116', name: 'Física', sem: 1, year: 1, prereqs: [], reqSem: 0 },
+            // Semestre 2
+            { code: 'INF-121', name: 'Programación II', sem: 2, year: 1, prereqs: ['INF-111'], reqSem: 0 },
+            { code: 'INF-122', name: 'Programación web II', sem: 2, year: 1, prereqs: ['INF-113'], reqSem: 0 },
+            { code: 'INF-123', name: 'Electrónica general I', sem: 2, year: 1, prereqs: ['INF-112', 'INF-116'], reqSem: 0 },
+            { code: 'INF-124', name: 'Estadística I', sem: 2, year: 1, prereqs: ['INF-114'], reqSem: 0 },
+            { code: 'INF-125', name: 'Álgebra lineal', sem: 2, year: 1, prereqs: ['INF-114'], reqSem: 0 },
+            { code: 'INF-126', name: 'Cálculo II', sem: 2, year: 1, prereqs: ['INF-115'], reqSem: 0 },
+            // Semestre 3
+            { code: 'INF-131', name: 'Programación III', sem: 3, year: 2, prereqs: ['INF-121'], reqSem: 0 },
+            { code: 'INF-132', name: 'Base de datos I', sem: 3, year: 2, prereqs: ['INF-121', 'INF-122'], reqSem: 0 },
+            { code: 'INF-133', name: 'Programación web III', sem: 3, year: 2, prereqs: ['INF-111', 'INF-122'], reqSem: 0 },
+            { code: 'INF-134', name: 'Estadística II', sem: 3, year: 2, prereqs: ['INF-124'], reqSem: 0 },
+            { code: 'INF-135', name: 'Sistemas Operativos', sem: 3, year: 2, prereqs: ['INF-121'], reqSem: 0 },
+            { code: 'TRA-136', name: 'Metodología de la investigación', sem: 3, year: 2, prereqs: ['INF-124', 'INF-125'], reqSem: 0 },
+            // Semestre 4
+            { code: 'INF-241', name: 'Análisis y diseño de sistemas I', sem: 4, year: 2, prereqs: ['INF-131', 'INF-132'], reqSem: 0 },
+            { code: 'INF-242', name: 'Redes I', sem: 4, year: 2, prereqs: ['INF-135'], reqSem: 0 },
+            { code: 'INF-243', name: 'Investigación Operativa I', sem: 4, year: 2, prereqs: ['INF-134'], reqSem: 0 },
+            { code: 'SEG-244', name: 'Seguridad de la Información', sem: 4, year: 2, prereqs: ['INF-135'], reqSem: 0 },
+            { code: 'INF-245', name: 'Prog. de Dispositivos móviles I', sem: 4, year: 2, prereqs: ['INF-131', 'INF-133'], reqSem: 0 },
+            { code: 'SEG-246', name: 'Criptografía I', sem: 4, year: 2, prereqs: ['INF-125', 'INF-134'], reqSem: 0 },
+            // Semestre 5
+            { code: 'INF-251', name: 'Ingeniería de software I', sem: 5, year: 3, prereqs: ['INF-241'], reqSem: 0 },
+            { code: 'SEG-252', name: 'Redes II', sem: 5, year: 3, prereqs: ['INF-242'], reqSem: 0 },
+            { code: 'SEG-253', name: 'Seguridad en Base de datos', sem: 5, year: 3, prereqs: ['INF-132', 'SEG-244'], reqSem: 0 },
+            { code: 'SEG-254', name: 'Criptografía II', sem: 5, year: 3, prereqs: ['SEG-246'], reqSem: 0 },
+            { code: 'TRA-256', name: 'Legislación informática y ética', sem: 5, year: 3, prereqs: [], reqSem: 3 },
+            { code: 'ELE-1', name: 'Electiva I', sem: 5, year: 3, prereqs: [], reqSem: 4, isSlot: true },
+            // Semestre 6
+            { code: 'SEG-261', name: 'Hacking ético I', sem: 6, year: 3, prereqs: ['SEG-253'], reqSem: 0 },
+            { code: 'SEG-262', name: 'Seguridad de Redes I', sem: 6, year: 3, prereqs: ['SEG-252'], reqSem: 0 },
+            { code: 'SEG-263', name: 'Software malicioso y amenazas', sem: 6, year: 3, prereqs: ['SEG-254'], reqSem: 0 },
+            { code: 'SEG-264', name: 'Redes inalámbricas', sem: 6, year: 3, prereqs: ['SEG-252'], reqSem: 0 },
+            { code: 'INF-266', name: 'Taller de Técnico Superior', sem: 6, year: 3, prereqs: [], reqSem: 5 },
+            { code: 'ELE-2', name: 'Electiva II', sem: 6, year: 3, prereqs: [], reqSem: 5, isSlot: true },
+            // Semestre 7
+            { code: 'SEG-371', name: 'Gestión de incidentes y cont.', sem: 7, year: 4, prereqs: ['SEG-261'], reqSem: 0 },
+            { code: 'SEG-372', name: 'Seguridad de Redes II', sem: 7, year: 4, prereqs: ['SEG-262'], reqSem: 0 },
+            { code: 'SEG-373', name: 'Informática forense', sem: 7, year: 4, prereqs: ['SEG-263'], reqSem: 0 },
+            { code: 'TRA-374', name: 'Práctica profesional', sem: 7, year: 4, prereqs: [], reqSem: 5 },
+            { code: 'ELE-3', name: 'Electiva III', sem: 7, year: 4, prereqs: [], reqSem: 6, isSlot: true },
+            { code: 'ELE-4', name: 'Electiva IV', sem: 7, year: 4, prereqs: [], reqSem: 6, isSlot: true },
+            // Semestre 8
+            { code: 'SEG-381', name: 'Gestión de Riesgos en Seg.', sem: 8, year: 4, prereqs: ['SEG-371'], reqSem: 0 },
+            { code: 'SIS-382', name: 'Auditoría de sistemas', sem: 8, year: 4, prereqs: ['SEG-371'], reqSem: 0 },
+            { code: 'SEG-383', name: 'Gestión de activos de inf.', sem: 8, year: 4, prereqs: ['SEG-371'], reqSem: 0 },
+            { code: 'INF-384', name: 'Taller de graduación I', sem: 8, year: 4, prereqs: [], reqSem: 7 },
+            { code: 'ELE-5', name: 'Electiva V', sem: 8, year: 4, prereqs: [], reqSem: 6, isSlot: true },
+            { code: 'ELE-6', name: 'Electiva VI', sem: 8, year: 4, prereqs: [], reqSem: 6, isSlot: true },
+            // Semestre 9
+            { code: 'INF-391', name: 'Taller de graduación II', sem: 9, year: 5, prereqs: [], reqSem: 8 }
+        ];
+
+        const OFFICIAL_ELECTIVES = [
+            { code: 'SEG-311', name: 'Redes de comunicación I', area: 'Redes', reqSem: 6 },
+            { code: 'SEG-312', name: 'Redes de comunicación II', area: 'Redes', reqSem: 6 },
+            { code: 'SEG-313', name: 'Arquitectura orientada a servicios', area: 'Software', reqSem: 6 },
+            { code: 'INF-314', name: 'Inglés técnico', area: 'Complementaria', reqSem: 6 },
+            { code: 'INF-315', name: 'Preparación y eval. de proyectos', area: 'Gestión', reqSem: 6 },
+            { code: 'SEG-316', name: 'Hacking ético II', area: 'Seguridad', reqSem: 6 },
+            { code: 'SEG-317', name: 'Admin. centros de op. de red (NOC)', area: 'Redes', reqSem: 6 },
+            { code: 'SEG-318', name: 'Gobierno y gestión de seguridad', area: 'Seguridad', reqSem: 6 },
+            { code: 'INF-323', name: 'Aprendizaje automático (ML)', area: 'IA', reqSem: 6 },
+            { code: 'INF-325', name: 'Derecho informático', area: 'Legal', reqSem: 6 },
+            { code: 'INF-335', name: 'Inteligencia Artificial', area: 'IA', reqSem: 6 }
+        ];
+
+        // ============================================================
+        // 2. STATE & PERSISTENCE (LocalStorage)
+        // ============================================================
+        const STORAGE_KEY = 'umsa_informatica_seguridad_v1';
+        let state = {
+            version: 1,
+            records: {}, // { code: { status: 'aprobada'|'cursando'|'pendiente', grade: number|null, yearTaken: string } }
+            electivesSelected: [], // array of elective codes
+            settings: {
+                startYear: 2023,
+                pace: 5,
+                electiveLimit: 6,
+                theme: 'dark'
+            }
+        };
+
+        let activeCourseCode = null;
+        let donutChart = null;
+        let lineChart = null;
+        let confirmCallback = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        state = {
+                            version: 1,
+                            records: parsed.records || {},
+                            electivesSelected: Array.isArray(parsed.electivesSelected) ? parsed.electivesSelected : [],
+                            settings: { ...state.settings, ...(parsed.settings || {}) }
+                        };
+                    }
+                }
+            } catch (e) {
+                console.error('Error loading LocalStorage:', e);
+                showToast('Error al leer los datos locales', 'error');
+            }
+        }
+
+        function saveState() {
+            const statusEl = document.getElementById('saveStatus');
+            statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Guardando...';
+            statusEl.className = 'flex items-center gap-1.5 font-medium text-amber-500';
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                setTimeout(() => {
+                    statusEl.innerHTML = '<i class="fa-solid fa-circle-check"></i> Guardado';
+                    statusEl.className = 'flex items-center gap-1.5 font-medium text-emerald-500';
+                }, 250);
+            } catch (e) {
+                statusEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Error';
+                statusEl.className = 'flex items-center gap-1.5 font-medium text-rose-500';
+                showToast('Error al guardar en el navegador', 'error');
+            }
+        }
+
+        // ============================================================
+        // 3. ACADEMIC LOGIC & PREREQUISITE ENGINE
+        // ============================================================
+        function getCourseRecord(code) {
+            return state.records[code] || { status: 'pendiente', grade: null, yearTaken: '' };
+        }
+
+        function isSemesterPassed(semNumber) {
+            if (semNumber <= 0) return true;
+            const coursesInSem = OFFICIAL_COURSES.filter(c => c.sem <= semNumber && !c.isSlot);
+            return coursesInSem.every(c => getCourseRecord(c.code).status === 'aprobada');
+        }
+
+        function getMissingPrereqs(course) {
+            const missing = [];
+            (course.prereqs || []).forEach(pCode => {
+                if (getCourseRecord(pCode).status !== 'aprobada') {
+                    missing.push(pCode);
+                }
+            });
+            if (course.reqSem > 0 && !isSemesterPassed(course.reqSem)) {
+                missing.push(`${course.reqSem}.° sem. vencido`);
+            }
+            return missing;
+        }
+
+        function getComputedStatus(course) {
+            const rec = getCourseRecord(course.code);
+            if (rec.status === 'aprobada') return 'aprobada';
+            if (rec.status === 'cursando') return 'cursando';
+            const missing = getMissingPrereqs(course);
+            return missing.length === 0 ? 'disponible' : 'bloqueada';
+        }
+
+        function getDependents(code) {
+            return OFFICIAL_COURSES.filter(c => (c.prereqs || []).includes(code)).map(c => c.code);
+        }
+
+        // ============================================================
+        // 4. RENDERING FUNCTIONS
+        // ============================================================
+        function applyTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            if (state.settings.theme === 'dark') {
+                html.classList.add('dark');
+                icon.className = 'fa-solid fa-moon text-blue-400';
+            } else {
+                html.classList.remove('dark');
+                icon.className = 'fa-solid fa-sun text-amber-500';
+            }
+        }
+
+        function renderAll() {
+            renderHeaderAndKPIs();
+            renderMalla();
+            renderElectives();
+            renderStatsCharts();
+            renderPlanning();
+            renderGradesTable();
+        }
+
+        function renderHeaderAndKPIs() {
+            document.getElementById('headerStartYear').textContent = state.settings.startYear;
+            const currentYear = new Date().getFullYear();
+            const elapsed = Math.max(0, currentYear - Number(state.settings.startYear));
+            document.getElementById('headerElapsed').textContent = `Tiempo: ${elapsed} ${elapsed === 1 ? 'año' : 'años'}`;
+
+            let approved = 0, taking = 0, available = 0, locked = 0;
+            OFFICIAL_COURSES.forEach(c => {
+                const st = getComputedStatus(c);
+                if (st === 'aprobada') approved++;
+                else if (st === 'cursando') taking++;
+                else if (st === 'disponible') available++;
+                else locked++;
+            });
+
+            const total = OFFICIAL_COURSES.length;
+            const pct = Math.round((approved / total) * 100);
+
+            document.getElementById('countApproved').textContent = approved;
+            document.getElementById('countTaking').textContent = taking;
+            document.getElementById('countAvailable').textContent = available;
+            document.getElementById('countLocked').textContent = locked;
+            document.getElementById('kpiCreditsDone').textContent = approved;
+            document.getElementById('kpiCreditsTotal').textContent = total;
+            document.getElementById('kpiProgressPct').textContent = `${pct}%`;
+            document.getElementById('kpiProgressBar').style.width = `${pct}%`;
+
+            // Mini progress by Year (1 to 5)
+            const yearMini = document.getElementById('yearProgressMini');
+            yearMini.innerHTML = '';
+            for (let y = 1; y <= 5; y++) {
+                const yc = OFFICIAL_COURSES.filter(c => c.year === y);
+                const yDone = yc.filter(c => getComputedStatus(c) === 'aprobada').length;
+                const yPct = yc.length ? Math.round((yDone / yc.length) * 100) : 0;
+                yearMini.innerHTML += `
+                    <div class="text-center">
+                        <div class="text-slate-500 dark:text-slate-400 font-medium mb-1">Año ${y}</div>
+                        <div class="h-1.5 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-blue-500 rounded-full" style="width:${yPct}%"></div>
+                        </div>
+                        <div class="text-[9px] font-semibold mt-0.5 text-slate-600 dark:text-slate-300">${yPct}%</div>
+                    </div>`;
+            }
+        }
+
+        function renderMalla() {
+            const container = document.getElementById('mallaContainer');
+            container.innerHTML = '';
+
+            // Group semesters by Year
+            const years = [1, 2, 3, 4, 5];
+            years.forEach(year => {
+                const semsInYear = [...new Set(OFFICIAL_COURSES.filter(c => c.year === year).map(c => c.sem))];
+                const yearCol = document.createElement('div');
+                yearCol.className = 'shrink-0 bg-slate-50 dark:bg-[#0f1624] border border-slate-200 dark:border-darkborder rounded-2xl p-3 flex flex-col gap-3';
+
+                const yearHeader = document.createElement('div');
+                yearHeader.className = 'text-center text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 py-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/70';
+                yearHeader.textContent = `Año ${year}`;
+                yearCol.appendChild(yearHeader);
+
+                const semsRow = document.createElement('div');
+                semsRow.className = 'flex gap-3 items-start';
+
+                semsInYear.forEach(sem => {
+                    const semCourses = OFFICIAL_COURSES.filter(c => c.sem === sem);
+                    const semBlock = document.createElement('div');
+                    semBlock.className = 'w-44 shrink-0 space-y-2.5';
+
+                    semBlock.innerHTML = `
+                        <div class="flex items-center justify-between px-2 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-800">
+                            <span>${sem}.° Semestre</span>
+                            <span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[10px]">${semCourses.length}</span>
+                        </div>
+                    `;
+
+                    semCourses.forEach(course => {
+                        const status = getComputedStatus(course);
+                        const rec = getCourseRecord(course.code);
+                        const card = document.createElement('div');
+                        card.dataset.code = course.code;
+
+                        const statusStyles = {
+                        aprobada: 'bg-gradient-to-r from-[#17362a] to-[#132922] border-emerald-500/35 text-emerald-50 shadow-sm',
+                        cursando: 'bg-gradient-to-r from-[#172c4d] to-[#14233d] border-blue-500/40 text-blue-50 shadow-sm',
+                        disponible: 'bg-gradient-to-r from-[#3a2f18] to-[#292214] border-amber-500/40 text-amber-50 shadow-sm',
+                        bloqueada: 'bg-gradient-to-r from-[#3a1d28] to-[#26161e] border-rose-500/35 text-slate-200 opacity-90'
+                    };
+
+                    const statusStylesLight = {
+                        aprobada: 'bg-emerald-50 border-emerald-400/60 text-emerald-950',
+                        cursando: 'bg-blue-50 border-blue-400/60 text-blue-950',
+                        disponible: 'bg-amber-50 border-amber-400/60 text-amber-950',
+                        bloqueada: 'bg-rose-50 border-rose-300/60 text-slate-700'
+                    };
+
+                    const iconCircleMap = {
+                        aprobada: '<span class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 text-[10px] shadow"><i class="fa-solid fa-check"></i></span>',
+                        cursando: '<span class="w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center shrink-0 text-[10px] shadow"><i class="fa-solid fa-rotate"></i></span>',
+                        disponible: '<span class="w-6 h-6 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center shrink-0 text-[10px] shadow"><i class="fa-solid fa-clock"></i></span>',
+                        bloqueada: '<span class="w-6 h-6 rounded-full bg-rose-500/80 text-white flex items-center justify-center shrink-0 text-[10px]"><i class="fa-solid fa-lock"></i></span>'
+                    };
+
+                    const isDark = state.settings.theme === 'dark';
+                    card.className = `course-card relative cursor-pointer p-2.5 rounded-xl border ${isDark ? statusStyles[status] : statusStylesLight[status]} hover:brightness-110 select-none flex items-center gap-2.5`;
+                    card.innerHTML = `
+                        ${iconCircleMap[status]}
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-[10px] font-bold tracking-wide opacity-80">${course.code}</span>
+                                ${rec.grade !== null && rec.grade !== '' ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-black/25 text-white">${rec.grade}</span>` : ''}
+                            </div>
+                            <div class="text-[11px] font-semibold leading-tight truncate" title="${course.name}">${course.name}</div>
+                        </div>
+                    `;
+
+                        // Hover highlight prerequisites & dependents
+                        card.addEventListener('mouseenter', () => highlightRelated(course));
+                        card.addEventListener('mouseleave', clearHighlights);
+                        card.addEventListener('click', () => openCourseModal(course));
+
+                        semBlock.appendChild(card);
+                    });
+
+                    semsRow.appendChild(semBlock);
+                });
+
+                yearCol.appendChild(semsRow);
+                container.appendChild(yearCol);
+            });
+        }
+
+        function highlightRelated(course) {
+            const prereqs = new Set(course.prereqs || []);
+            const deps = new Set(getDependents(course.code));
+            document.querySelectorAll('.course-card').forEach(el => {
+                const code = el.dataset.code;
+                if (code === course.code) el.classList.add('card-highlight-self');
+                else if (prereqs.has(code)) el.classList.add('card-highlight-prereq');
+                else if (deps.has(code)) el.classList.add('card-highlight-dep');
+                else el.classList.add('card-dimmed');
+            });
+        }
+
+        function clearHighlights() {
+            document.querySelectorAll('.course-card').forEach(el => {
+                el.classList.remove('card-highlight-self', 'card-highlight-prereq', 'card-highlight-dep', 'card-dimmed');
+            });
+        }
+
+        function renderElectives() {
+            const grid = document.getElementById('electivesGrid');
+            grid.innerHTML = '';
+            const limit = Number(state.settings.electiveLimit) || 6;
+            const selectedCount = state.electivesSelected.length;
+
+            document.getElementById('electiveCounter').textContent = `${selectedCount}/${limit}`;
+            document.getElementById('electiveLimitBadge').textContent = `Máx. ${limit}`;
+
+            const sem6Passed = isSemesterPassed(6);
+            const areaColors = {
+                Redes: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
+                Software: 'bg-violet-500/15 text-violet-600 dark:text-violet-400',
+                Seguridad: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+                IA: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+                Gestión: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400',
+                Legal: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
+                Complementaria: 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
+            };
+
+            OFFICIAL_ELECTIVES.forEach(el => {
+                const isSelected = state.electivesSelected.includes(el.code);
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-xl border transition-all cursor-pointer ${
+                    isSelected
+                        ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-500'
+                        : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 hover:border-blue-400'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2 mb-1">
+                        <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400">${el.code}</span>
+                        <input type="checkbox" ${isSelected ? 'checked' : ''} class="rounded text-blue-600 focus:ring-0 pointer-events-none">
+                    </div>
+                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug mb-2">${el.name}</div>
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-[10px] font-medium px-2 py-0.5 rounded-full ${areaColors[el.area] || ''}">${el.area}</span>
+                        ${sem6Passed
+                            ? `<span class="text-[10px] font-medium text-emerald-500">${isSelected ? 'Seleccionada' : 'Disponible'}</span>`
+                            : `<span class="text-[10px] text-amber-500"><i class="fa-solid fa-lock mr-0.5"></i> Req: 6° sem.</span>`
+                        }
+                    </div>
+                `;
+
+                card.addEventListener('click', () => {
+                    if (isSelected) {
+                        state.electivesSelected = state.electivesSelected.filter(c => c !== el.code);
+                    } else {
+                        if (!sem6Passed) {
+                            showToast('Debes vencer el 6.° semestre para habilitar electivas.', 'warning');
+                            return;
+                        }
+                        if (state.electivesSelected.length >= limit) {
+                            showToast(`Ya alcanzaste el límite de ${limit} electivas.`, 'warning');
+                            return;
+                        }
+                        state.electivesSelected.push(el.code);
+                    }
+                    saveState();
+                    renderElectives();
+                });
+
+                grid.appendChild(card);
+            });
+        }
+
+        function renderStatsCharts() {
+            const approvedCourses = OFFICIAL_COURSES.filter(c => getComputedStatus(c) === 'aprobada');
+            const graded = approvedCourses.filter(c => {
+                const g = Number(getCourseRecord(c.code).grade);
+                return !isNaN(g) && g > 0;
+            });
+
+            const avg = graded.length
+                ? (graded.reduce((acc, c) => acc + Number(getCourseRecord(c.code).grade), 0) / graded.length)
+                : 0;
+
+            document.getElementById('statAvg').textContent = avg.toFixed(1);
+            const pct = Math.round((approvedCourses.length / OFFICIAL_COURSES.length) * 100);
+            document.getElementById('donutPctText').textContent = `${pct}%`;
+
+            // Donut Chart
+            const donutCtx = document.getElementById('donutProgressChart').getContext('2d');
+            if (donutChart) donutChart.destroy();
+            donutChart = new Chart(donutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Aprobadas', 'Restantes'],
+                    datasets: [{
+                        data: [approvedCourses.length, OFFICIAL_COURSES.length - approvedCourses.length],
+                        backgroundColor: ['#10b981', state.settings.theme === 'dark' ? '#1e293b' : '#e2e8f0'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    cutout: '76%',
+                    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                    responsive: true,
+                    maintainAspectRatio: true
+                }
+            });
+
+            // Semester Averages Line Chart
+            const semLabels = [];
+            const semAvgs = [];
+            for (let s = 1; s <= 9; s++) {
+                semLabels.push(`${s}°`);
+                const sc = OFFICIAL_COURSES.filter(c => c.sem === s && getComputedStatus(c) === 'aprobada');
+                const sg = sc.map(c => Number(getCourseRecord(c.code).grade)).filter(g => !isNaN(g) && g > 0);
+                semAvgs.push(sg.length ? Number((sg.reduce((a, b) => a + b, 0) / sg.length).toFixed(1)) : null);
+            }
+
+            const lineCtx = document.getElementById('avgLineChart').getContext('2d');
+            if (lineChart) lineChart.destroy();
+            lineChart = new Chart(lineCtx, {
+                type: 'line',
+                data: {
+                    labels: semLabels,
+                    datasets: [{
+                        label: 'Promedio',
+                        data: semAvgs,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                        tension: 0.35,
+                        fill: true,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#60a5fa',
+                        spanGaps: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { min: 40, max: 100, grid: { color: 'rgba(148,163,184,0.15)' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        function renderPlanning() {
+            const list = document.getElementById('nextSemesterList');
+            const available = OFFICIAL_COURSES.filter(c => getComputedStatus(c) === 'disponible');
+            list.innerHTML = '';
+
+            if (available.length === 0) {
+                list.innerHTML = '<div class="text-xs text-slate-500 dark:text-slate-400">No hay materias disponibles por el momento.</div>';
+            } else {
+                available.slice(0, Number(state.settings.pace) || 5).forEach(c => {
+                    list.innerHTML += `
+                        <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-xs">
+                            <span class="truncate"><strong class="text-blue-600 dark:text-blue-400">${c.code}</strong> ${c.name}</span>
+                            <span class="text-[10px] text-slate-400 shrink-0">${c.sem}° sem.</span>
+                        </div>`;
+                });
+            }
+
+            const remaining = OFFICIAL_COURSES.filter(c => getComputedStatus(c) !== 'aprobada').length;
+            const pace = Math.max(1, Number(state.settings.pace) || 5);
+            const semsLeft = Math.ceil(remaining / pace);
+            document.getElementById('estSemLeft').textContent = `${semsLeft} sem.`;
+
+            const now = new Date();
+            const estDate = new Date(now.getFullYear(), now.getMonth() + semsLeft * 6);
+            const months = ['Ene.', 'Feb.', 'Mar.', 'Abr.', 'May.', 'Jun.', 'Jul.', 'Ago.', 'Sep.', 'Oct.', 'Nov.', 'Dic.'];
+            const graduationLabel = remaining === 0 ? '¡Concluida!' : `${months[estDate.getMonth()]} ${estDate.getFullYear()}`;
+            document.getElementById('estGradDate').textContent = graduationLabel;
+
+            // Sincronizar el resumen de tiempo estimado dentro de Estadísticas Académicas.
+            const elapsedYears = Math.max(0, now.getFullYear() - Number(state.settings.startYear));
+            const yearsLeft = semsLeft / 2;
+            document.getElementById('statsYearsElapsed').textContent = `${elapsedYears} ${elapsedYears === 1 ? 'año' : 'años'}`;
+            document.getElementById('statsPendingCourses').textContent = `${remaining} mat.`;
+            document.getElementById('statsYearsRemaining').textContent = remaining === 0
+                ? 'Completada'
+                : `${yearsLeft.toLocaleString('es-BO', { maximumFractionDigits: 1 })} años`;
+            document.getElementById('statsGraduationDate').textContent = graduationLabel;
+        }
+
+        function renderGradesTable() {
+            const body = document.getElementById('gradesTableBody');
+            const search = (document.getElementById('gradesSearch').value || '').toLowerCase();
+            const filter = document.getElementById('gradesFilter').value;
+            body.innerHTML = '';
+
+            OFFICIAL_COURSES.forEach(c => {
+                const status = getComputedStatus(c);
+                const rec = getCourseRecord(c.code);
+                if (filter !== 'all' && status !== filter) return;
+                if (search && !c.name.toLowerCase().includes(search) && !c.code.toLowerCase().includes(search)) return;
+
+                const badges = {
+                    aprobada: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+                    cursando: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
+                    disponible: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+                    bloqueada: 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                };
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 dark:hover:bg-slate-800/40';
+                tr.innerHTML = `
+                    <td class="py-2.5 px-2 font-bold text-slate-800 dark:text-slate-200">${c.code}</td>
+                    <td class="py-2.5 px-2 text-slate-700 dark:text-slate-300">${c.name}</td>
+                    <td class="py-2.5 px-2 text-center">${c.sem}.°</td>
+                    <td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${badges[status]}">${status}</span></td>
+                    <td class="py-2.5 px-2 text-center font-bold">${rec.grade !== null && rec.grade !== '' ? rec.grade : '-'}</td>
+                    <td class="py-2.5 px-2 text-right">
+                        <button class="edit-row-btn text-blue-600 dark:text-blue-400 hover:underline font-medium">Editar</button>
+                    </td>
+                `;
+                tr.querySelector('.edit-row-btn').addEventListener('click', () => openCourseModal(c));
+                body.appendChild(tr);
+            });
+        }
+
+        // ============================================================
+        // 5. MODALS & INTERACTIONS
+        // ============================================================
+        function openCourseModal(course) {
+            activeCourseCode = course.code;
+            const rec = getCourseRecord(course.code);
+            const missing = getMissingPrereqs(course);
+            const deps = getDependents(course.code);
+
+            document.getElementById('modalCode').textContent = course.code;
+            document.getElementById('modalTitle').textContent = course.name;
+            document.getElementById('modalSemester').textContent = `${course.sem}.° Semestre · Año ${course.year}`;
+
+            const prereqText = [
+                ...(course.prereqs || []),
+                course.reqSem > 0 ? `${course.reqSem}.° semestre vencido` : ''
+            ].filter(Boolean).join(', ');
+            document.getElementById('modalPrereqs').textContent = prereqText || 'Modalidad de admisión';
+            document.getElementById('modalDeps').textContent = deps.length ? deps.join(', ') : 'Ninguna directamente';
+
+            const missingBox = document.getElementById('modalMissingBox');
+            if (missing.length > 0 && rec.status !== 'aprobada') {
+                missingBox.classList.remove('hidden');
+                document.getElementById('modalMissingList').textContent = missing.join(', ');
+            } else {
+                missingBox.classList.add('hidden');
+            }
+
+            document.getElementById('modalStatus').value = rec.status;
+            document.getElementById('modalGrade').value = rec.grade !== null ? rec.grade : '';
+            document.getElementById('modalYearTaken').value = rec.yearTaken || '';
+
+            document.getElementById('courseModal').classList.remove('hidden');
+        }
+
+        function closeCourseModal() {
+            document.getElementById('courseModal').classList.add('hidden');
+            activeCourseCode = null;
+        }
+
+        function saveCourseModal() {
+            if (!activeCourseCode) return;
+            let status = document.getElementById('modalStatus').value;
+            const gradeVal = document.getElementById('modalGrade').value;
+            const yearTaken = document.getElementById('modalYearTaken').value.trim();
+
+            const grade = gradeVal === '' ? null : Math.max(0, Math.min(100, Number(gradeVal)));
+            if (grade !== null && grade >= 51) status = 'aprobada';
+
+            state.records[activeCourseCode] = { status, grade, yearTaken };
+            saveState();
+            closeCourseModal();
+            renderAll();
+            showToast(`Materia ${activeCourseCode} actualizada.`, 'success');
+        }
+
+        function calculateSimulation() {
+            const target = Number(document.getElementById('simTargetAvg').value);
+            const box = document.getElementById('simResultBox');
+            if (isNaN(target) || target < 51 || target > 100) {
+                box.innerHTML = 'Ingresa un promedio meta válido entre 51 y 100.';
+                return;
+            }
+
+            const graded = OFFICIAL_COURSES.filter(c => getComputedStatus(c) === 'aprobada')
+                .map(c => Number(getCourseRecord(c.code).grade))
+                .filter(g => !isNaN(g) && g > 0);
+
+            const currentSum = graded.reduce((a, b) => a + b, 0);
+            const totalCourses = OFFICIAL_COURSES.length;
+            const remaining = totalCourses - graded.length;
+
+            if (remaining <= 0) {
+                box.innerHTML = '¡Ya completaste todas las materias con nota!';
+                return;
+            }
+
+            const needed = ((target * totalCourses) - currentSum) / remaining;
+            if (needed > 100) {
+                box.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Necesitarías <strong>${needed.toFixed(1)}</strong> en las ${remaining} materias restantes (supera 100).`;
+            } else if (needed <= 51) {
+                box.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> ¡Vas excelente! Con aprobar con <strong>51</strong> alcanzas o superas tu meta de <strong>${target}</strong>.`;
+            } else {
+                box.innerHTML = `<i class="fa-solid fa-lightbulb mr-1"></i> Necesitas promediar <strong>${needed.toFixed(1)}</strong> en tus ${remaining} materias restantes para llegar a <strong>${target}</strong>.`;
+            }
+        }
+
+        // ============================================================
+        // 6. TABS, EXPORT/IMPORT & UTILITIES
+        // ============================================================
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            const malla = document.getElementById('section-malla');
+            const lower = document.getElementById('lowerGrid');
+            const notas = document.getElementById('section-notas');
+            const pensumPdf = document.getElementById('section-pensum-pdf');
+
+            malla.classList.add('hidden');
+            lower.classList.add('hidden');
+            notas.classList.add('hidden');
+            pensumPdf?.classList.add('hidden');
+
+            if (tab === 'inicio') {
+                malla.classList.remove('hidden');
+                lower.classList.remove('hidden');
+            } else if (tab === 'malla') {
+                malla.classList.remove('hidden');
+            } else if (tab === 'notas') {
+                notas.classList.remove('hidden');
+            } else if (tab === 'pensum-pdf') {
+                pensumPdf?.classList.remove('hidden');
+            } else {
+                lower.classList.remove('hidden');
+            }
+
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+        }
+
+        function showToast(msg, type = 'info') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastMsg').textContent = msg;
+            icon.className = type === 'success' ? 'fa-solid fa-circle-check text-emerald-400'
+                : type === 'warning' ? 'fa-solid fa-triangle-exclamation text-amber-400'
+                : type === 'error' ? 'fa-solid fa-circle-xmark text-rose-400'
+                : 'fa-solid fa-circle-info text-blue-400';
+            toast.classList.remove('hidden');
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        function openConfirm(text, callback) {
+            document.getElementById('confirmText').textContent = text;
+            confirmCallback = callback;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        // ============================================================
+        // 7. INITIALIZATION
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            applyTheme();
+            renderAll();
+
+            // Navigation
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            // Mobile sidebar
+            document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.remove('-translate-x-full');
+            });
+            document.getElementById('closeSidebarBtn').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+            });
+
+            // Theme toggle
+            document.getElementById('themeToggleBtn').addEventListener('click', () => {
+                state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+                applyTheme();
+                saveState();
+                renderStatsCharts();
+            });
+
+            // Course modal
+            document.getElementById('closeModalBtn').addEventListener('click', closeCourseModal);
+            document.getElementById('cancelModalBtn').addEventListener('click', closeCourseModal);
+            document.getElementById('saveModalBtn').addEventListener('click', saveCourseModal);
+
+            // Settings modal
+            document.getElementById('openSettingsQuickBtn').addEventListener('click', () => {
+                document.getElementById('cfgStartYear').value = state.settings.startYear;
+                document.getElementById('cfgPace').value = state.settings.pace;
+                document.getElementById('cfgElectiveLimit').value = state.settings.electiveLimit;
+                document.getElementById('settingsModal').classList.remove('hidden');
+            });
+            document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+                document.getElementById('settingsModal').classList.add('hidden');
+            });
+            document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+                state.settings.startYear = Number(document.getElementById('cfgStartYear').value) || 2023;
+                state.settings.pace = Number(document.getElementById('cfgPace').value) || 5;
+                state.settings.electiveLimit = Number(document.getElementById('cfgElectiveLimit').value) || 6;
+                saveState();
+                document.getElementById('settingsModal').classList.add('hidden');
+                renderAll();
+                showToast('Configuración guardada.', 'success');
+            });
+
+            // Simulator
+            document.getElementById('simCalcBtn').addEventListener('click', calculateSimulation);
+
+            // Grades table search/filter
+            document.getElementById('gradesSearch').addEventListener('input', renderGradesTable);
+            document.getElementById('gradesFilter').addEventListener('change', renderGradesTable);
+
+            // Export JSON
+            document.getElementById('exportBtn').addEventListener('click', () => {
+                const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `respaldo-umsa-informatica-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Respaldo JSON descargado.', 'success');
+            });
+
+            // Import JSON
+            document.getElementById('importInput').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const imported = JSON.parse(ev.target.result);
+                        if (!imported.records) throw new Error('Formato inválido');
+                        openConfirm('¿Sobrescribir tu progreso actual con este respaldo JSON?', () => {
+                            state = imported;
+                            saveState();
+                            applyTheme();
+                            renderAll();
+                            showToast('Datos importados correctamente.', 'success');
+                        });
+                    } catch (err) {
+                        showToast('El archivo JSON no es válido.', 'error');
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            });
+
+            // Reset Data
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                openConfirm('¿Eliminar todo tu progreso académico guardado?', () => {
+                    state.records = {};
+                    state.electivesSelected = [];
+                    saveState();
+                    renderAll();
+                    showToast('Progreso restablecido.', 'info');
+                });
+            });
+
+            // Confirm modal actions
+            document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+                document.getElementById('confirmModal').classList.add('hidden');
+            });
+            document.getElementById('confirmOkBtn').addEventListener('click', () => {
+                document.getElementById('confirmModal').classList.add('hidden');
+                if (confirmCallback) confirmCallback();
+            });
+        });
+
+        //PDF
+        (function initPensumPdfViewer() {
+            const PDF_URL = './assets/pensum-2026.pdf';
+            const section = document.getElementById('section-pensum-pdf');
+            const wrapper = document.getElementById('pdfViewportWrapper');
+            const stage = document.getElementById('pdfScaleStage');
+            const zoomLabel = document.getElementById('pdfZoomLabel');
+            const fallback = document.getElementById('pdfFallbackNotice');
+
+            if (!section || !wrapper || !stage) return;
+
+            let zoom = 1; // 1 = ajustar al ancho (100% visual)
+            const MIN_ZOOM = 0.75;
+            const MAX_ZOOM = 2.0;
+            const STEP = 0.15;
+
+            function applyZoom() {
+                zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+                if (zoom <= 1) {
+                    stage.style.width = '100%';
+                    stage.style.height = '100%';
+                    stage.style.transform = 'none';
+                } else {
+                    stage.style.width = `${zoom * 100}%`;
+                    stage.style.height = `${zoom * 100}%`;
+                    stage.style.transform = 'none';
+                }
+            }
+
+            document.getElementById('pdfZoomIn')?.addEventListener('click', () => {
+                zoom = Math.min(MAX_ZOOM, +(zoom + STEP).toFixed(2));
+                applyZoom();
+            });
+
+            document.getElementById('pdfZoomOut')?.addEventListener('click', () => {
+                zoom = Math.max(MIN_ZOOM, +(zoom - STEP).toFixed(2));
+                applyZoom();
+            });
+
+            document.getElementById('pdfZoomReset')?.addEventListener('click', () => {
+                zoom = 1;
+                applyZoom();
+            });
+
+            // Comprobación local/GitHub Pages sin convertir el PDF
+            fetch(PDF_URL, { method: 'HEAD' })
+                .then((res) => {
+                    if (!res.ok) fallback?.classList.remove('hidden');
+                })
+                .catch(() => {
+                    // En file:// algunos navegadores bloquean HEAD; no ocultar el visor nativo
+                });
+        })();
+    </script>
+</body>
+</html>

@@ -491,6 +491,48 @@
                 </div>
             </div>
 
+             <!-- VIEW: VISOR DEL PDF -->
+        <section id="section-pensum-pdf" class="tab-section hidden bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-file-pdf text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Esquema Pensum</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Documento local: <code class="text-blue-400">./assets/pensummm.pdf</code>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Controles de zoom, nueva pestaña y descarga -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-darkborder bg-slate-100 dark:bg-slate-900/70 p-0.5">
+                        <button id="pdfZoomOut" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md hover:bg-white dark:hover:bg-slate-800 transition-colors" title="Alejar">
+                            <i class="fa-solid fa-minus"></i>
+                        </button>
+                        <span id="pdfZoomLabel" class="px-2.5 text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-200">100%</span>
+                        <button id="pdfZoomIn" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-md hover:bg-white dark:hover:bg-slate-800 transition-colors" title="Acercar">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                        <button id="pdfZoomReset" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-md hover:bg-white dark:hover:bg-slate-800 transition-colors" title="Ajustar">
+                            Ajustar
+                        </button>
+                    </div>
+
+                    <a href="./assets/pensummm.pdf" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-blue-400"></i> Abrir en pestaña
+                    </a>
+
+                    <a href="./assets/pensummm.pdf" download="pensummm.pdf"
+                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">
+                        <i class="fa-solid fa-download"></i> Descargar
+                    </a>
+                </div>
+            </div>
+
             <!-- Contenedor adaptable con marco oscuro -->
             <div id="pdfViewportWrapper" class="relative w-full h-[72vh] min-h-[520px] rounded-xl border border-slate-200 dark:border-darkborder bg-[#0b101b] overflow-auto">
                 <div id="pdfScaleStage" class="w-full h-full origin-top-left transition-transform duration-150">
